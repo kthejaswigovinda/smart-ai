@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Firewall Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/styles.css"/>
+</head>
+<body>
+
+  <!-- SCAN LINE OVERLAY -->
+  <div class="scanlines"></div>
+
+  <!-- ════════════ HEADER ════════════ -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M20 2L4 9V20C4 29.4 11.1 38.2 20 40C28.9 38.2 36 29.4 36 20V9L20 2Z" stroke="currentColor" stroke-width="2" fill="none"/>
+            <path d="M13 20L18 25L28 15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="logo-text">
+          <span class="logo-title">SMART FIREWALL</span>
+          <span class="logo-sub">MANAGER v1.0 — INS PROJECT</span>
+        </div>
+      </div>
+
+      <div class="header-stats">
+        <div class="stat-pill" id="ufw-badge">
+          <span class="dot"></span>
+          <span id="ufw-status-text">CHECKING...</span>
+        </div>
+        <div class="stat-pill secondary">
+          <span id="rule-count">— RULES</span>
+        </div>
+        <button class="btn-icon" onclick="refreshStatus()" title="Refresh">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ════════════ MAIN LAYOUT ════════════ -->
+  <main class="main-grid">
+
+    <!-- ── COLUMN 1: Controls ── -->
+    <div class="col-controls">
+
+      <!-- UFW Power Card -->
+      <div class="card card--power">
+        <div class="card-header">
+          <span class="card-tag">SYSTEM</span>
+          <h2>Firewall Engine</h2>
+        </div>
+        <p class="card-desc">Enable or disable UFW — the Uncomplicated Firewall underlying this dashboard.</p>
+        <div class="power-buttons">
+          <button class="btn btn--enable" onclick="ufwAction('enable')">
+            <span class="btn-icon-wrap">⏻</span> ENABLE UFW
+          </button>
+          <button class="btn btn--disable" onclick="ufwAction('disable')">
+            <span class="btn-icon-wrap">⏹</span> DISABLE UFW
+          </button>
+        </div>
+        
+          
+        
+      </div>
+
+      <!-- Quick Toggles Card -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-tag">QUICK RULES</span>
+          <h2>Protocol Toggles</h2>
+        </div>
+        <p class="card-desc">Instantly allow or block the most common network ports.</p>
+
+        <div class="toggle-grid">
+
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <span class="proto-badge http">HTTP</span>
+              <div>
+                <span class="proto-name">HyperText Transfer Protocol</span>
+                <span class="proto-port">Port 80 / TCP</span>
+              </div>
+            </div>
+            <div class="toggle-actions">
+              <button class="btn-sm btn-allow" onclick="quickAction('allow-http')">ALLOW</button>
+              <button class="btn-sm btn-block" onclick="quickAction('block-http')">BLOCK</button>
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <span class="proto-badge https">HTTPS</span>
+              <div>
+                <span class="proto-name">Secure HTTP (TLS)</span>
+                <span class="proto-port">Port 443 / TCP</span>
+              </div>
+            </div>
+            <div class="toggle-actions">
+              <button class="btn-sm btn-allow" onclick="quickAction('allow-https')">ALLOW</button>
+              <button class="btn-sm btn-block" onclick="quickAction('block-https')">BLOCK</button>
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <span class="proto-badge ssh">SSH</span>
+              <div>
+                <span class="proto-name">Secure Shell Protocol</span>
+                <span class="proto-port">Port 22 / TCP</span>
+              </div>
+            </div>
+            <div class="toggle-actions">
+              <button class="btn-sm btn-allow" onclick="quickAction('allow-ssh')">ALLOW</button>
+              <button class="btn-sm btn-block" onclick="quickAction('block-ssh')">BLOCK</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- IP Management Card -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-tag">IP MANAGEMENT</span>
+          <h2>IP Address Control</h2>
+        </div>
+        <p class="card-desc">Whitelist or blacklist specific IP addresses or CIDR ranges (e.g. 192.168.1.5 or 10.0.0.0/24).</p>
+
+        <div class="input-group">
+          <label class="input-label">Target IP / CIDR</label>
+          <input type="text" id="ip-input" class="input-field" placeholder="e.g. 192.168.1.100" autocomplete="off" spellcheck="false"/>
+        </div>
+
+        <div class="ip-actions">
+          <button class="btn btn--allow-full" onclick="ipAction('allow')">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+            ALLOW IP
+          </button>
+          <button class="btn btn--block-full" onclick="ipAction('block')">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+            BLOCK IP
+          </button>
+        </div>
+      </div>
+
+      <!-- Custom Port Card -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-tag">PORT CONTROL</span>
+          <h2>Custom Port Rule</h2>
+        </div>
+        <p class="card-desc">Define a custom firewall rule for any port number with protocol selection.</p>
+
+        <div class="port-form">
+          <div class="input-row">
+            <div class="input-group flex-1">
+              <label class="input-label">Port Number</label>
+              <input type="number" id="port-input" class="input-field" placeholder="e.g. 8080" min="1" max="65535"/>
+            </div>
+            <div class="input-group">
+              <label class="input-label">Protocol</label>
+              <select id="proto-select" class="input-field select-field">
+                <option value="tcp">TCP</option>
+                <option value="udp">UDP</option>
+                <option value="both">BOTH</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label class="input-label">Action</label>
+              <select id="action-select" class="input-field select-field">
+                <option value="allow">ALLOW</option>
+                <option value="deny">DENY</option>
+                <option value="reject">REJECT</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn--apply" onclick="portAction()">
+            APPLY RULE
+            <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+          </button>
+        </div>
+      </div>
+
+    </div><!-- /col-controls -->
+
+    <!-- ── COLUMN 2: Status & Rules ── -->
+    <div class="col-status">
+
+      <!-- Toast Notification -->
+      <div id="toast" class="toast hidden">
+        <span id="toast-icon">✓</span>
+        <span id="toast-msg">Action completed.</span>
+      </div>
+
+      <!-- Live Status Card -->
+      <div class="card card--status">
+        <div class="card-header">
+          <span class="card-tag">LIVE OUTPUT</span>
+          <h2>Firewall Status</h2>
+          <button class="btn-text" onclick="refreshStatus()">↻ Refresh</button>
+        </div>
+        <pre id="status-output" class="status-terminal">Loading firewall status...</pre>
+      </div>
+
+      <!-- Active Rules Card -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-tag">RULESET</span>
+          <h2>Active Rules</h2>
+          <span id="rules-count-badge" class="count-badge">0</span>
+        </div>
+
+        <div id="rules-empty" class="empty-state">
+          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="8" y="8" width="48" height="48" rx="4"/><path d="M20 24h24M20 32h16M20 40h20"/></svg>
+          <p>No active rules found.<br/>Enable UFW and add rules above.</p>
+        </div>
+
+        <div id="rules-list" class="rules-list hidden"></div>
+
+        <!-- Danger Zone -->
+        <div class="danger-zone">
+          <button class="btn-danger" onclick="confirmReset()">
+            ⚠ RESET UFW TO DEFAULTS
+          </button>
+        </div>
+      </div>
+
+      <!-- Info Card -->
+      <div class="card card--info">
+        <div class="card-header">
+          <span class="card-tag">REFERENCE</span>
+          <h2>UFW Command Map</h2>
+        </div>
+        <table class="cmd-table">
+          <thead><tr><th>Action</th><th>UFW Command</th></tr></thead>
+          <tbody>
+            <tr><td>Allow HTTP</td><td><code>sudo ufw allow 80/tcp</code></td></tr>
+            <tr><td>Block IP</td><td><code>sudo ufw deny from &lt;IP&gt;</code></td></tr>
+            <tr><td>Allow IP</td><td><code>sudo ufw allow from &lt;IP&gt;</code></td></tr>
+            <tr><td>Check Status</td><td><code>sudo ufw status verbose</code></td></tr>
+            <tr><td>Delete Rule #3</td><td><code>sudo ufw delete 3</code></td></tr>
+            <tr><td>Reset UFW</td><td><code>sudo ufw --force reset</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div><!-- /col-status -->
+
+  </main>
+
+  <!-- ════════════ FOOTER ════════════ -->
+  <footer class="footer">
+    <span>Smart Firewall Manager &nbsp;|&nbsp; B.Tech Mini Project &nbsp;|&nbsp; Information & Network Security</span>
+    <span>For Educational Purposes Only &nbsp;⚠</span>
+  </footer>
+
+  <!-- Confirm Dialog -->
+  <div id="confirm-overlay" class="confirm-overlay hidden">
+    <div class="confirm-box">
+      <h3>⚠ CONFIRM RESET</h3>
+      <p>This will delete ALL firewall rules and reset UFW to factory defaults. This action cannot be undone.</p>
+      <div class="confirm-actions">
+        <button class="btn btn--cancel" onclick="closeConfirm()">CANCEL</button>
+        <button class="btn btn--confirm-danger" onclick="executeReset()">YES, RESET</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
